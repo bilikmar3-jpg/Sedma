@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sedma - Slovenská kartová hra</title>
+    <style>
+        /* Reset a základné nastavenia - všetko čisté lokálne CSS bez externých závislostí */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: radial-gradient(circle at center, #14532d 0%, #062815 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Horná lišta so skóre a tlačidlami */
+        header {
+            background-color: rgba(4, 24, 13, 0.9);
+            border-bottom: 1px solid rgba(52, 211, 153, 0.25);
+            padding: 10px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            z-index: 20;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #fbbf24, #d97706);
+            color: #052e16;
+            font-weight: 900;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+            border: 1px solid #fde68a;
+        }
+
+        .brand-text h1 {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            line-height: 1.1;
+            color: #ffffff;
+        }
+
+        .brand-text span {
+            font-size: 11px;
+            color: #a7f3d0;
+            display: block;
+        }
+
+        .scoreboard {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background-color: rgba(6, 40, 21, 0.95);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            padding: 6px 14px;
+            border-radius: 12px;
+        }
+
+        .score-item {
+            display: flex;
+            align-items: baseline;
+            gap: 5px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #d1fae5;
+        }
+
+        .score-val-player {
+            font-size: 18px;
+            font-weight: 800;
+            color: #fbbf24;
+        }
+
+        .score-val-ai {
+            font-size: 18px;
+            font-weight: 800;
+            color: #fb7185;
+        }
+
+        .score-divider {
+            width: 1px;
+            height: 18px;
+            background-color: rgba(52, 211, 153, 0.3);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        button {
+            cursor: pointer;
+            font-family: inherit;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        .btn-rules {
+            background-color: #065f46;
+            color: #ecfdf5;
+            border: 1px solid #10b981;
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+
+        .btn-rules:hover {
+            background-color: #047857;
+        }
+
+        .btn-new {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            color: #052e16;
+            padding: 8px 14px;
+            font-size: 13px;
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+        }
+
+        .btn-new:hover {
+            background: linear-gradient(135deg, #fcd34d, #fbbf24);
+        }
+
+        /* Hlavný kartový stôl */
+        main {
+            flex: 1;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 10px 12px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        /* Sekcie hráčov */
+        .player-zone {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .zone-badge {
+            padding: 4px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            background-color: rgba(4, 24, 13, 0.75);
+            color: #a7f3d0;
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            transition: all 0.25s ease;
+        }
+
+        .zone-badge.active-player {
+            background-color: #fbbf24;
+            color: #052e16;
+            border-color: #fef08a;
+            box-shadow: 0 0 14px rgba(251, 191, 36, 0.5);
+        }
+
+        .zone-badge.active-ai {
+            background-color: #f43f5e;
+            color: #ffffff;
+            border-color: #fda4af;
+            box-shadow: 0 0 14px rgba(244, 63, 94, 0.5);
+        }
+
+        .hand-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            min-height: 126px;
+            width: 100%;
+            flex-wrap: nowrap;
+        }
+
+        /* Dizajn mariášových kariet (čisté HTML + CSS) */
+        .card {
+            width: 82px;
+            height: 124px;
+            background: linear-gradient(160deg, #fffdf9 0%, #f5efe2 100%);
+            border-radius: 10px;
+            border: 2px solid #d6c7ae;
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 5px 6px;
+            flex-shrink: 0;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+
+        .card::after {
+            content: "";
+            position: absolute;
+            inset: 3px;
+            border: 1px solid rgba(180, 155, 115, 0.35);
+            border-radius: 7px;
+            pointer-events: none;
+        }
+
+        /* Bodované karty (10 a E) a Sedma (7) */
+        .card.card-point {
+            border-color: #d97706;
+            background: linear-gradient(160deg, #fffbeb 0%, #fef3c7 100%);
+        }
+
+        .card.card-seven {
+            border-color: #0284c7;
+            background: linear-gradient(160deg, #f0f9ff 0%, #e0f2fe 100%);
+        }
+
+        /* Hrateľná karta v ruke hráča */
+        .card.playable {
+            cursor: pointer;
+        }
+
+        .card.playable:hover {
+            transform: translateY(-12px) scale(1.03);
+            box-shadow: 0 14px 24px rgba(0, 0, 0, 0.55), 0 0 12px rgba(251, 191, 36, 0.45);
+            z-index: 15;
+        }
+
+        .card.disabled-card {
+            opacity: 0.52;
+            cursor: not-allowed;
+        }
+
+        /* Farby mariášových znakov */
+        .suit-cerven { color: #dc2626; }
+        .suit-zelen  { color: #15803d; }
+        .suit-gula   { color: #d97706; }
+        .suit-zalud  { color: #78350f; }
+
+        /* Vnútorné rozloženie karty */
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            line-height: 1;
+            z-index: 2;
+        }
+
+        .card-corner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-weight: 900;
+        }
+
+        .card-rank {
+            font-size: 16px;
+            letter-spacing: -0.5px;
+        }
+
+        .card-suit-small {
+            font-size: 13px;
+            margin-top: 1px;
+        }
+
+        .card-tag {
+            font-size: 9px;
+            font-weight: 800;
+            padding: 2px 4px;
+            border-radius: 4px;
+            line-height: 1;
+        }
+
+        .tag-point {
+            background-color: #f59e0b;
+            color: #451a03;
+        }
+
+        .tag-seven {
+            background-color: #0284c7;
+            color: #ffffff;
+        }
+
+        .card-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            z-index: 2;
+            margin: auto 0;
+        }
+
+        .card-suit-big {
+            font-size: 28px;
+            line-height: 1;
+            filter: drop-shadow(0 1px 1px rgba(0,0,0,0.12));
+        }
+
+        .card-name {
+            font-size: 9px;
+            font-weight: 800;
+            color: #1e293b;
+            margin-top: 3px;
+            line-height: 1.1;
+            padding: 0 2px;
+        }
+
+        .card-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            line-height: 1;
+            z-index: 2;
+        }
+
+        .card-suit-label {
+            font-size: 8px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #64748b;
+        }
+
+        .card-corner-bottom {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-weight: 900;
+            transform: rotate(180deg);
+        }
+
+        /* Zadná strana karty (AI a talón) */
+        .card-back {
+            background: linear-gradient(135deg, #991b1b 0%, #7f1d1d 100%);
+            border: 2px solid #f5efe2;
+        }
+
+        .card-back::after {
+            content: "7";
+            inset: 5px;
+            border: 1.5px dashed rgba(254, 202, 202, 0.55);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 900;
+            color: rgba(254, 202, 202, 0.25);
+        }
+
+        /* Stred stola: hlášky, talón a štych */
+        .table-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            my: auto;
+        }
+
+        .status-box {
+            width: 100%;
+            max-width: 560px;
+            background-color: rgba(4, 24, 13, 0.85);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            border-radius: 14px;
+            padding: 9px 14px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .status-main {
+            font-size: 14px;
+            font-weight: 700;
+            color: #fde68a;
+            line-height: 1.3;
+        }
+
+        .status-sub {
+            font-size: 11.5px;
+            color: #a7f3d0;
+            margin-top: 3px;
+            min-height: 15px;
+        }
+
+        .arena {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            width: 100%;
+            max-width: 560px;
+        }
+
+        .pile-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .deck-slot {
+            width: 82px;
+            height: 124px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .empty-deck {
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            border: 2px dashed rgba(167, 243, 208, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 11px;
+            color: rgba(167, 243, 208, 0.45);
+            font-weight: 600;
+        }
+
+        .trick-slot {
+            width: 176px;
+            height: 136px;
+            border-radius: 14px;
+            border: 2px dashed rgba(167, 243, 208, 0.3);
+            background-color: rgba(4, 24, 13, 0.35);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .empty-trick-hint {
+            font-size: 11px;
+            color: rgba(167, 243, 208, 0.45);
+            text-align: center;
+            padding: 0 10px;
+        }
+
+        .pill-info {
+            font-size: 11px;
+            font-weight: 700;
+            background-color: rgba(4, 24, 13, 0.8);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            color: #d1fae5;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        .pill-info strong {
+            color: #fbbf24;
+        }
+
+        .trick-meta {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .pill-points {
+            font-size: 11px;
+            font-weight: 800;
+            background-color: #fbbf24;
+            color: #052e16;
+            padding: 3px 9px;
+            border-radius: 999px;
+        }
+
+        .action-bar {
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-pass {
+            background: linear-gradient(135deg, #e11d48, #be123c);
+            color: #ffffff;
+            border: 1px solid #fda4af;
+            padding: 10px 18px;
+            font-size: 13px;
+            box-shadow: 0 4px 14px rgba(225, 29, 72, 0.45);
+        }
+
+        .btn-pass:hover {
+            background: linear-gradient(135deg, #f43f5e, #e11d48);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Modálne okná (Pravidlá a Koniec hry) */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.78);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50;
+        }
+
+        .modal-card {
+            background-color: #062815;
+            border: 2px solid #10b981;
+            border-radius: 18px;
+            max-width: 520px;
+            width: 100%;
+            max-height: 88vh;
+            overflow-y: auto;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(52, 211, 153, 0.25);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+
+        .modal-header h2 {
+            font-size: 19px;
+            font-weight: 800;
+            color: #fbbf24;
+        }
+
+        .btn-close {
+            width: 30px;
+            height: 30px;
+            background-color: #064e3b;
+            color: #ecfdf5;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .rules-section {
+            font-size: 13px;
+            line-height: 1.5;
+            color: #d1fae5;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .rules-section strong {
+            color: #fde68a;
+        }
+
+        .suits-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            background-color: rgba(4, 24, 13, 0.7);
+            padding: 10px;
+            border-radius: 12px;
+            border: 1px solid rgba(52, 211, 153, 0.2);
+        }
+
+        .suit-badge {
+            background-color: #fffdf9;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .gameover-box {
+            text-align: center;
+            border-color: #fbbf24;
+        }
+
+        .gameover-emoji {
+            font-size: 46px;
+            margin-bottom: 6px;
+        }
+
+        .gameover-title {
+            font-size: 26px;
+            font-weight: 900;
+            color: #fbbf24;
+            margin-bottom: 6px;
+        }
+
+        .special-banner {
+            display: inline-block;
+            background-color: rgba(251, 191, 36, 0.2);
+            border: 1px solid #fbbf24;
+            color: #fde68a;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+
+        .final-scores {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            background-color: rgba(4, 24, 13, 0.85);
+            border: 1px solid rgba(52, 211, 153, 0.25);
+            border-radius: 14px;
+            padding: 14px;
+            margin: 14px 0 18px;
+        }
+
+        .final-score-num {
+            font-size: 30px;
+            font-weight: 900;
+            margin-top: 2px;
+        }
+
+        /* Responzívne zväčšenie kariet na širších displejoch (tablet / PC) */
+        @media (min-width: 600px) {
+            .card {
+                width: 104px;
+                height: 154px;
+                padding: 7px 8px;
+                border-radius: 12px;
+            }
+            .deck-slot {
+                width: 104px;
+                height: 154px;
+            }
+            .trick-slot {
+                width: 230px;
+                height: 168px;
+            }
+            .hand-row {
+                min-height: 156px;
+                gap: 12px;
+            }
+            .card-rank {
+                font-size: 20px;
+            }
+            .card-suit-small {
+                font-size: 15px;
+            }
+            .card-suit-big {
+                font-size: 36px;
+            }
+            .card-name {
+                font-size: 10.5px;
+            }
+            .card-suit-label {
+                font-size: 9px;
+            }
+            .arena {
+                gap: 44px;
+            }
+            .suits-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Horná lišta -->
+    <header>
+        <div class="brand">
+            <div class="brand-logo">7</div>
+            <div class="brand-text">
+                <h1>SEDMA</h1>
+                <span>Slovenské mariášové karty</span>
+            </div>
+        </div>
+
+        <div class="scoreboard">
+            <div class="score-item">
+                <span>Ty:</span>
+                <span id="player-score" class="score-val-player">0</span>
+            </div>
+            <div class="score-divider"></div>
+            <div class="score-item">
+                <span>Súper:</span>
+                <span id="ai-score" class="score-val-ai">0</span>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <button id="btn-rules" class="btn-rules">Pravidlá</button>
+            <button id="btn-new-game" class="btn-new">Nová hra</button>
+        </div>
+    </header>
+
+    <!-- Hlavný hrací stôl -->
+    <main>
+        <!-- Ruka súpera (AI) -->
+        <section class="player-zone">
+            <div id="ai-badge" class="zone-badge">
+                Súper (<span id="ai-count">4</span> karty)
+            </div>
+            <div id="ai-hand" class="hand-row"></div>
+        </section>
+
+        <!-- Stred stola -->
+        <section class="table-center">
+            <div class="status-box">
+                <div id="status-main" class="status-main">Si na ťahu! Vynes ľubovoľnú kartu.</div>
+                <div id="status-sub" class="status-sub">10 a Eso (E) majú 10 bodov. Sedma (7) prebije všetko.</div>
+            </div>
+
+            <div class="arena">
+                <!-- Talón -->
+                <div class="pile-column">
+                    <div id="deck-slot" class="deck-slot"></div>
+                    <div class="pill-info">Talón: <strong id="deck-count">24</strong></div>
+                </div>
+
+                <!-- Aktuálny štych -->
+                <div class="pile-column">
+                    <div id="trick-slot" class="trick-slot">
+                        <span class="empty-trick-hint">Vyložené karty<br>aktuálneho štychu</span>
+                    </div>
+                    <div class="trick-meta">
+                        <div class="pill-info">Prebíja sa: <strong id="target-rank">—</strong></div>
+                        <div id="trick-points-pill" class="pill-points hidden">+<span id="trick-points">0</span> b.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="action-bar">
+                <button id="btn-pass" class="btn-pass hidden">Pasovať (Nechať štych súperovi)</button>
+            </div>
+        </section>
+
+        <!-- Ruka hráča -->
+        <section class="player-zone">
+            <div id="player-hand" class="hand-row"></div>
+            <div id="player-badge" class="zone-badge active-player">
+                Tvoje karty (<span id="player-count">4</span>)
+            </div>
+        </section>
+    </main>
+
+    <!-- Modálne okno: Pravidlá -->
+    <div id="rules-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Pravidlá hry Sedma (32 kariet)</h2>
+                <button id="btn-close-rules" class="btn-close">✕</button>
+            </div>
+            <div class="rules-section">
+                <div class="suits-grid">
+                    <div class="suit-badge suit-cerven"><span>♥</span> Červeň</div>
+                    <div class="suit-badge suit-zelen"><span>♠</span> Zeleň</div>
+                    <div class="suit-badge suit-gula"><span>♦</span> Guľa</div>
+                    <div class="suit-badge suit-zalud"><span>♣</span> Žaluď</div>
+                </div>
+                <p><strong>Hodnoty kariet:</strong> <strong>7</strong> (Sedma), <strong>8</strong> (Osma), <strong>9</strong> (Deviatka), <strong>10</strong> (Desiatka), <strong>D</strong> (Dolník), <strong>H</strong> (Horník), <strong>K</strong> (Kráľ), <strong>E</strong> (Eso).</p>
+                <p><strong>1. Priebeh štychu:</strong> Vynášajúci hráč vyloží kartu a tým určí hodnotu štychu. Farba sa v Sedme nepriznáva – rozhoduje iba hodnota.</p>
+                <p><strong>2. Prebíjanie:</strong> Súper prebije štych iba kartou <strong>rovnakej hodnoty</strong> alebo ľubovoľnou <strong>Sedmou (7)</strong>, ktorá funguje ako žolík.</p>
+                <p><strong>3. Prikladanie:</strong> Ak súper prebil tvoju kartu a ty máš na ruke ďalšiu kartu rovnakej hodnoty alebo Sedmu, môžeš ju priložiť a vziať štych späť, alebo kliknúť na <em>„Pasovať“</em>.</p>
+                <p><strong>4. Bodovanie (spolu 90 bodov):</strong> Každá <strong>10</strong> a každé <strong>E</strong> = <strong>10 bodov</strong>. Víťaz úplne posledného štychu v hre získa bonus <strong>+10 bodov</strong>. Zisk všetkých 90 bodov je <em>„Výhra na nulu!“</em> a zisk 80 bodov je <em>„Výhra na desiatku!“</em>.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modálne okno: Koniec hry -->
+    <div id="gameover-modal" class="modal-backdrop hidden">
+        <div class="modal-card gameover-box">
+            <div id="gameover-emoji" class="gameover-emoji">🏆</div>
+            <h2 id="gameover-title" class="gameover-title">Vyhral si!</h2>
+            <div id="gameover-special" class="special-banner hidden">Výhra na nulu!</div>
+            <p id="gameover-desc" style="font-size: 14px; color: #d1fae5;">Získal si viac bodov ako súper.</p>
+
+            <div class="final-scores">
+                <div>
+                    <div style="font-size: 12px; color: #a7f3d0;">Tvoje body</div>
+                    <div id="final-player-score" class="final-score-num" style="color: #fbbf24;">60</div>
+                </div>
+                <div style="border-left: 1px solid rgba(52, 211, 153, 0.25);">
+                    <div style="font-size: 12px; color: #a7f3d0;">Body súpera</div>
+                    <div id="final-ai-score" class="final-score-num" style="color: #fb7185;">30</div>
+                </div>
+            </div>
+
+            <button id="btn-play-again" class="btn-new" style="width: 100%; padding: 12px; font-size: 15px;">
+                Hrať znova
+            </button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // 4 štandardné slovenské mariášové farby
+            var SUITS = [
+                { id: "cerven", name: "Červeň", symbol: "♥", cssClass: "suit-cerven", prefix: { m: "Červený", f: "Červená", n: "Červené" } },
+                { id: "zelen",  name: "Zeleň",  symbol: "♠", cssClass: "suit-zelen",  prefix: { m: "Zelený",  f: "Zelená",  n: "Zelené"  } },
+                { id: "gula",   name: "Guľa",   symbol: "♦", cssClass: "suit-gula",   prefix: { m: "Guľový",  f: "Guľová",  n: "Guľové"  } },
+                { id: "zalud",  name: "Žaluď",  symbol: "♣", cssClass: "suit-zalud",  prefix: { m: "Žaluďový",f: "Žaluďová",n: "Žaluďové"} }
+            ];
+
+            // 8 hodnôt kariet (7, 8, 9, 10, D, H, K, E) s gramatickým rodom pre presný slovenský názov
+            var RANKS = [
+                { id: "7",  label: "7",  noun: "sedma",    gender: "f", points: 0,  isSeven: true  },
+                { id: "8",  label: "8",  noun: "osma",     gender: "f", points: 0,  isSeven: false },
+                { id: "9",  label: "9",  noun: "deviatka", gender: "f", points: 0,  isSeven: false },
+                { id: "10", label: "10", noun: "desiatka", gender: "f", points: 10, isSeven: false },
+                { id: "D",  label: "D",  noun: "dolník",   gender: "m", points: 0,  isSeven: false },
+                { id: "H",  label: "H",  noun: "horník",   gender: "m", points: 0,  isSeven: false },
+                { id: "K",  label: "K",  noun: "kráľ",     gender: "m", points: 0,  isSeven: false },
+                { id: "E",  label: "E",  noun: "eso",      gender: "n", points: 10, isSeven: false }
+            ];
+
+            // Stav hry
+            var state = {
+                deck: [],
+                playerHand: [],
+                aiHand: [],
+                trick: [],          // Pole objektov { card, owner: "player"|"ai", angle }
+                turn: "player",
+                leader: "player",
+                winner: "player",
+                targetRank: null,
+                playerScore: 0,
+                aiScore: 0,
+                locked: false,
+                gameOver: false
+            };
+
+            // Odkazy na HTML prvky
+            var dom = {
+                playerScore: document.getElementById("player-score"),
+                aiScore: document.getElementById("ai-score"),
+                playerHand: document.getElementById("player-hand"),
+                aiHand: document.getElementById("ai-hand"),
+                playerCount: document.getElementById("player-count"),
+                aiCount: document.getElementById("ai-count"),
+                playerBadge: document.getElementById("player-badge"),
+                aiBadge: document.getElementById("ai-badge"),
+                deckSlot: document.getElementById("deck-slot"),
+                deckCount: document.getElementById("deck-count"),
+                trickSlot: document.getElementById("trick-slot"),
+                targetRank: document.getElementById("target-rank"),
+                trickPointsPill: document.getElementById("trick-points-pill"),
+                trickPoints: document.getElementById("trick-points"),
+                statusMain: document.getElementById("status-main"),
+                statusSub: document.getElementById("status-sub"),
+                btnPass: document.getElementById("btn-pass"),
+                rulesModal: document.getElementById("rules-modal"),
+                gameoverModal: document.getElementById("gameover-modal")
+            };
+
+            // Zostavenie plného slovenského názvu karty (napr. "Červený kráľ", "Zelené eso")
+            function getFullCardName(suit, rank) {
+                return suit.prefix[rank.gender] + " " + rank.noun;
+            }
+
+            // Vytvorenie a zamiešanie 32-kartového balíčka
+            function buildDeck() {
+                var cards = [];
+                for (var s = 0; s < SUITS.length; s++) {
+                    for (var r = 0; r < RANKS.length; r++) {
+                        cards.push({
+                            suit: SUITS[s],
+                            rank: RANKS[r],
+                            fullName: getFullCardName(SUITS[s], RANKS[r])
+                        });
+                    }
+                }
+                for (var i = cards.length - 1; i > 0; i--) {
+                    var j = Math.floor(Math.random() * (i + 1));
+                    var temp = cards[i];
+                    cards[i] = cards[j];
+                    cards[j] = temp;
+                }
+                return cards;
+            }
+
+            // Spustenie novej hry
+            function startNewGame() {
+                state.deck = buildDeck();
+                state.playerHand = [];
+                state.aiHand = [];
+                state.trick = [];
+                state.turn = "player";
+                state.leader = "player";
+                state.winner = "player";
+                state.targetRank = null;
+                state.playerScore = 0;
+                state.aiScore = 0;
+                state.locked = false;
+                state.gameOver = false;
+
+                dom.gameoverModal.classList.add("hidden");
+
+                for (var i = 0; i < 4; i++) {
+                    state.playerHand.push(state.deck.pop());
+                    state.aiHand.push(state.deck.pop());
+                }
+
+                renderAll();
+                setStatus("Si na ťahu! Vynes ľubovoľnú kartu.", "10 a Eso (E) majú 10 bodov. Sedma (7) prebije všetko.");
+            }
+
+            // Kontrola, či karta prebíja aktuálny štych
+            function canBeatTrick(card, targetRank) {
+                if (!targetRank) return true;
+                return card.rank.id === targetRank.id || card.rank.isSeven;
+            }
+
+            // Výpočet bodov v aktuálnom štychu
+            function getTrickPoints() {
+                var total = 0;
+                for (var i = 0; i < state.trick.length; i++) {
+                    total += state.trick[i].card.rank.points;
+                }
+                return total;
+            }
+
+            // Hráč klikol na kartu vo svojej ruke
+            function onPlayerCardClick(index) {
+                if (state.locked || state.turn !== "player" || state.gameOver) return;
+
+                var card = state.playerHand[index];
+                if (!card) return;
+
+                // Ak hráč prikladá do už začatého štychu (ako vynášajúci po tom, čo súper prebil),
+                // smie priložiť iba pôvodnú hodnotu alebo Sedmu
+                if (state.trick.length > 0 && state.leader === "player") {
+                    if (!canBeatTrick(card, state.targetRank)) {
+                        setStatus(
+                            "Prikladať môžeš iba kartu hodnoty " + state.targetRank.label + " alebo Sedmu (7)!",
+                            "Ak nechceš prikladať, klikni na červené tlačidlo „Pasovať“."
+                        );
+                        return;
+                    }
+                }
+
+                state.locked = true;
+                state.playerHand.splice(index, 1);
+                playCard(card, "player");
+            }
+
+            // Položenie karty na stôl
+            function playCard(card, who) {
+                var isFirst = state.trick.length === 0;
+                var angle = Math.round(Math.random() * 14 - 7);
+
+                state.trick.push({ card: card, owner: who, angle: angle });
+
+                if (isFirst) {
+                    state.targetRank = card.rank;
+                    state.leader = who;
+                    state.winner = who;
+                } else if (canBeatTrick(card, state.targetRank)) {
+                    state.winner = who;
+                }
+
+                renderAll();
+
+                setTimeout(function () {
+                    processAfterPlay(card, who, isFirst);
+                }, 420);
+            }
+
+            // Logika po zahratí karty
+            function processAfterPlay(lastCard, who, wasFirst) {
+                var opponent = who === "player" ? "ai" : "player";
+                var opponentHand = opponent === "player" ? state.playerHand : state.aiHand;
+
+                // 1. Prvá karta v štychu -> súper musí odpovedať
+                if (wasFirst) {
+                    state.turn = opponent;
+                    state.locked = false;
+                    renderAll();
+
+                    if (opponent === "ai") {
+                        setStatus("Vyniesol si: " + lastCard.fullName + ". Súper premýšľa...");
+                        setTimeout(runAiTurn, 700);
+                    } else {
+                        setStatus("Súper vyniesol: " + lastCard.fullName + ". Tvoja odpoveď!");
+                    }
+                    return;
+                }
+
+                // 2. Odpovedal druhý hráč (nie vynášajúci)
+                if (who !== state.leader) {
+                    // Ak neprebil, štych okamžite končí
+                    if (state.winner !== who) {
+                        if (who === "player") {
+                            setStatus("Zahral si: " + lastCard.fullName + " (neprebil si). Štych berie súper.");
+                        } else {
+                            setStatus("Súper zahral: " + lastCard.fullName + " a neprebil. Berieš štych!");
+                        }
+                        setTimeout(finishTrick, 850);
+                        return;
+                    }
+
+                    // Ak prebil, vynášajúci hráč môže prikladať (ak má čím)
+                    var leaderHand = state.leader === "player" ? state.playerHand : state.aiHand;
+                    var hasCounter = false;
+                    for (var i = 0; i < leaderHand.length; i++) {
+                        if (canBeatTrick(leaderHand[i], state.targetRank)) {
+                            hasCounter = true;
+                            break;
+                        }
+                    }
+
+                    if (!hasCounter || leaderHand.length === 0) {
+                        if (who === "player") {
+                            setStatus("Prebil si kartou: " + lastCard.fullName + "! Súper už nemá čím odpovedať.");
+                        } else {
+                            setStatus("Súper prebil kartou: " + lastCard.fullName + "! Nemáš už čím prebiť späť.");
+                        }
+                        setTimeout(finishTrick, 900);
+                        return;
+                    }
+
+                    // Vynášajúci hráč má kartu na prebitie späť
+                    state.turn = state.leader;
+                    state.locked = false;
+                    renderAll();
+
+                    if (state.leader === "player") {
+                        setStatus(
+                            "Súper prebil (" + lastCard.fullName + ")! Môžeš priložiť (" + state.targetRank.label + " / 7) alebo pasovať.",
+                            "Vyber zvýraznenú kartu v ruke alebo klikni na „Pasovať“."
+                        );
+                    } else {
+                        setStatus("Prebil si (" + lastCard.fullName + ")! Súper zvažuje, či priloží...");
+                        setTimeout(runAiTurn, 800);
+                    }
+                    return;
+                }
+
+                // 3. Vynášajúci hráč priložil ďalšiu kartu -> druhý hráč znova odpovedá
+                if (who === state.leader) {
+                    if (opponentHand.length === 0) {
+                        setTimeout(finishTrick, 800);
+                        return;
+                    }
+                    state.turn = opponent;
+                    state.locked = false;
+                    renderAll();
+
+                    if (opponent === "ai") {
+                        setStatus("Priložil si: " + lastCard.fullName + "! Súper musí odpovedať...");
+                        setTimeout(runAiTurn, 750);
+                    } else {
+                        setStatus("Súper priložil: " + lastCard.fullName + "! Tvoja odpoveď.");
+                    }
+                }
+            }
+
+            // Hráč klikol na tlačidlo Pasovať
+            function onPassClick() {
+                if (state.locked || state.turn !== "player" || state.trick.length === 0) return;
+                state.locked = true;
+                dom.btnPass.classList.add("hidden");
+                setStatus("Pasoval si. Štych berie súper.");
+                setTimeout(finishTrick, 650);
+            }
+
+            // Ukončenie štychu, pripočítanie bodov a dotiahnutie z talónu
+            function finishTrick() {
+                var trickWinner = state.winner;
+                var earned = getTrickPoints();
+
+                // Posledný štych v celej hre má bonus +10 bodov
+                var isFinalTrick = state.deck.length === 0 && state.playerHand.length === 0 && state.aiHand.length === 0;
+                if (isFinalTrick) {
+                    earned += 10;
+                }
+
+                if (trickWinner === "player") {
+                    state.playerScore += earned;
+                    setStatus(
+                        "Berieš štych! " + (earned > 0 ? "(+" + earned + " b." + (isFinalTrick ? " vrátane bonusu za posledný štych" : "") + ")" : "(0 bodov)")
+                    );
+                } else {
+                    state.aiScore += earned;
+                    setStatus(
+                        "Súper berie štych! " + (earned > 0 ? "(+" + earned + " b." + (isFinalTrick ? " vrátane bonusu za posledný štych" : "") + ")" : "(0 bodov)")
+                    );
+                }
+
+                state.trick = [];
+                state.targetRank = null;
+
+                // Doťahovanie do 4 kariet (najprv víťaz štychu)
+                var firstHand = trickWinner === "player" ? state.playerHand : state.aiHand;
+                var secondHand = trickWinner === "player" ? state.aiHand : state.playerHand;
+
+                while (state.deck.length > 0 && (firstHand.length < 4 || secondHand.length < 4)) {
+                    if (firstHand.length < 4 && state.deck.length > 0) {
+                        firstHand.push(state.deck.pop());
+                    }
+                    if (secondHand.length < 4 && state.deck.length > 0) {
+                        secondHand.push(state.deck.pop());
+                    }
+                }
+
+                renderAll();
+
+                // Koniec hry, ak už nikto nemá karty
+                if (state.playerHand.length === 0 && state.aiHand.length === 0) {
+                    setTimeout(showGameOver, 850);
+                    return;
+                }
+
+                state.turn = trickWinner;
+                state.leader = trickWinner;
+                state.winner = trickWinner;
+                state.locked = false;
+                renderAll();
+
+                setTimeout(function () {
+                    if (state.gameOver) return;
+                    if (trickWinner === "player") {
+                        setStatus("Si na ťahu! Vynes kartu do nového štychu.");
+                    } else {
+                        setStatus("Súper zobral štych a vynáša...");
+                        setTimeout(runAiTurn, 750);
+                    }
+                }, 700);
+            }
+
+            // Rozhodovanie AI súpera
+            function runAiTurn() {
+                if (state.gameOver || state.turn !== "ai") return;
+                state.locked = true;
+
+                var hand = state.aiHand;
+                if (hand.length === 0) return;
+
+                var chosenIdx = 0;
+
+                // A) AI vynáša novú kartu
+                if (state.trick.length === 0) {
+                    // Hľadá pár bezbodových kariet (nie 7, nie 10/E)
+                    var pairIdx = -1;
+                    var safeIdx = -1;
+                    var nonSevenIdx = -1;
+
+                    for (var i = 0; i < hand.length; i++) {
+                        var c = hand[i];
+                        if (!c.rank.isSeven) {
+                            if (nonSevenIdx === -1) nonSevenIdx = i;
+                            if (c.rank.points === 0) {
+                                if (safeIdx === -1) safeIdx = i;
+                                for (var j = i + 1; j < hand.length; j++) {
+                                    if (hand[j].rank.id === c.rank.id) {
+                                        pairIdx = i;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        if (pairIdx !== -1) break;
+                    }
+
+                    if (pairIdx !== -1) chosenIdx = pairIdx;
+                    else if (safeIdx !== -1) chosenIdx = safeIdx;
+                    else if (nonSevenIdx !== -1) chosenIdx = nonSevenIdx;
+                    else chosenIdx = 0;
+                }
+                // B) AI pokračuje ako vynášajúci (hráč prebil, AI zvažuje prikladanie)
+                else if (state.leader === "ai") {
+                    var pts = getTrickPoints();
+                    var sameIdx = -1;
+                    var sevenIdx = -1;
+
+                    for (var k = 0; k < hand.length; k++) {
+                        if (hand[k].rank.id === state.targetRank.id && !hand[k].rank.isSeven) sameIdx = k;
+                        if (hand[k].rank.isSeven) sevenIdx = k;
+                    }
+
+                    if (sameIdx !== -1) {
+                        chosenIdx = sameIdx;
+                    } else if (sevenIdx !== -1 && (pts >= 10 || state.deck.length <= 4)) {
+                        chosenIdx = sevenIdx;
+                    } else {
+                        setStatus("Súper pasoval. Berieš štych!");
+                        setTimeout(finishTrick, 750);
+                        return;
+                    }
+                }
+                // C) AI odpovedá na kartu hráča
+                else {
+                    var trickPts = getTrickPoints();
+                    var matchIdx = -1;
+                    var jokIdx = -1;
+                    var trashIdx = -1;
+
+                    for (var m = 0; m < hand.length; m++) {
+                        var card = hand[m];
+                        if (card.rank.id === state.targetRank.id && !card.rank.isSeven) matchIdx = m;
+                        if (card.rank.isSeven) jokIdx = m;
+                        if (!card.rank.isSeven && card.rank.points === 0) trashIdx = m;
+                    }
+
+                    if (matchIdx !== -1) {
+                        chosenIdx = matchIdx;
+                    } else if (jokIdx !== -1 && (trickPts >= 10 || state.deck.length <= 4)) {
+                        chosenIdx = jokIdx;
+                    } else if (trashIdx !== -1) {
+                        chosenIdx = trashIdx;
+                    } else if (jokIdx !== -1) {
+                        chosenIdx = jokIdx;
+                    } else {
+                        chosenIdx = 0;
+                    }
+                }
+
+                var selectedCard = state.aiHand.splice(chosenIdx, 1)[0];
+                playCard(selectedCard, "ai");
+            }
+
+            // Vyhodnotenie konca hry
+            function showGameOver() {
+                state.gameOver = true;
+                state.locked = false;
+                renderAll();
+
+                var emojiEl = document.getElementById("gameover-emoji");
+                var titleEl = document.getElementById("gameover-title");
+                var specialEl = document.getElementById("gameover-special");
+                var descEl = document.getElementById("gameover-desc");
+
+                document.getElementById("final-player-score").textContent = state.playerScore;
+                document.getElementById("final-ai-score").textContent = state.aiScore;
+                specialEl.classList.add("hidden");
+
+                if (state.playerScore > state.aiScore) {
+                    emojiEl.textContent = "🏆";
+                    titleEl.textContent = "Vyhral si!";
+                    titleEl.style.color = "#fbbf24";
+                    descEl.textContent = "Výborná hra! Získal si viac bodov ako súper.";
+
+                    if (state.aiScore === 0) {
+                        specialEl.textContent = "🔥 Výhra na nulu! (90 : 0)";
+                        specialEl.classList.remove("hidden");
+                    } else if (state.aiScore === 10) {
+                        specialEl.textContent = "⭐ Výhra na desiatku! (80 : 10)";
+                        specialEl.classList.remove("hidden");
+                    }
+                } else {
+                    emojiEl.textContent = "🤖";
+                    titleEl.textContent = "Súper vyhral";
+                    titleEl.style.color = "#fb7185";
+                    descEl.textContent = "Tentokrát mal súper viac bodovaných kariet.";
+
+                    if (state.playerScore === 0) {
+                        specialEl.textContent = "💀 Prehra na nulu (0 : 90)";
+                        specialEl.classList.remove("hidden");
+                    } else if (state.playerScore === 10) {
+                        specialEl.textContent = "😅 Prehra na desiatku (10 : 80)";
+                        specialEl.classList.remove("hidden");
+                    }
+                }
+
+                dom.gameoverModal.classList.remove("hidden");
+            }
+
+            // Vytvorenie HTML elementu karty (čisté DOM prvky bez inline SVG reťazcov)
+            function buildCardNode(card, playable, disabled, clickHandler) {
+                var el = document.createElement("div");
+                el.className = "card";
+
+                if (card.rank.points > 0) el.classList.add("card-point");
+                if (card.rank.isSeven) el.classList.add("card-seven");
+                if (playable) el.classList.add("playable");
+                if (disabled) el.classList.add("disabled-card");
+
+                // Horná časť karty
+                var top = document.createElement("div");
+                top.className = "card-top";
+
+                var topCorner = document.createElement("div");
+                topCorner.className = "card-corner " + card.suit.cssClass;
+                topCorner.innerHTML =
+                    '<span class="card-rank">' + card.rank.label + '</span>' +
+                    '<span class="card-suit-small">' + card.suit.symbol + '</span>';
+                top.appendChild(topCorner);
+
+                if (card.rank.points > 0) {
+                    var ptTag = document.createElement("span");
+                    ptTag.className = "card-tag tag-point";
+                    ptTag.textContent = "+10b";
+                    top.appendChild(ptTag);
+                } else if (card.rank.isSeven) {
+                    var svTag = document.createElement("span");
+                    svTag.className = "card-tag tag-seven";
+                    svTag.textContent = "ŽOLÍK";
+                    top.appendChild(svTag);
+                }
+
+                // Stred karty (veľký symbol a plný slovenský názov karty)
+                var center = document.createElement("div");
+                center.className = "card-center";
+                center.innerHTML =
+                    '<div class="card-suit-big ' + card.suit.cssClass + '">' + card.suit.symbol + '</div>' +
+                    '<div class="card-name">' + card.fullName + '</div>';
+
+                // Spodná časť karty
+                var bottom = document.createElement("div");
+                bottom.className = "card-bottom";
+
+                var suitTxt = document.createElement("span");
+                suitTxt.className = "card-suit-label";
+                suitTxt.textContent = card.suit.name;
+
+                var botCorner = document.createElement("div");
+                botCorner.className = "card-corner-bottom " + card.suit.cssClass;
+                botCorner.innerHTML =
+                    '<span class="card-rank">' + card.rank.label + '</span>' +
+                    '<span class="card-suit-small">' + card.suit.symbol + '</span>';
+
+                bottom.appendChild(suitTxt);
+                bottom.appendChild(botCorner);
+
+                el.appendChild(top);
+                el.appendChild(center);
+                el.appendChild(bottom);
+
+                if (playable && clickHandler) {
+                    el.addEventListener("click", clickHandler);
+                }
+
+                return el;
+            }
+
+            // Zadná strana karty
+            function buildBackNode() {
+                var el = document.createElement("div");
+                el.className = "card card-back";
+                return el;
+            }
+
+            // Prekreslenie celého rozhrania
+            function renderAll() {
+                dom.playerScore.textContent = state.playerScore;
+                dom.aiScore.textContent = state.aiScore;
+                dom.deckCount.textContent = state.deck.length;
+                dom.playerCount.textContent = state.playerHand.length;
+                dom.aiCount.textContent = state.aiHand.length;
+
+                // Indikátor prebíjanej karty a bodov v štychu
+                if (state.targetRank) {
+                    dom.targetRank.textContent = state.targetRank.label + " alebo 7";
+                } else {
+                    dom.targetRank.textContent = "—";
+                }
+
+                var pts = getTrickPoints();
+                if (pts > 0) {
+                    dom.trickPoints.textContent = pts;
+                    dom.trickPointsPill.classList.remove("hidden");
+                } else {
+                    dom.trickPointsPill.classList.add("hidden");
+                }
+
+                // Aktívny hráč
+                if (!state.gameOver && state.turn === "player") {
+                    dom.playerBadge.className = "zone-badge active-player";
+                    dom.aiBadge.className = "zone-badge";
+                } else if (!state.gameOver && state.turn === "ai") {
+                    dom.aiBadge.className = "zone-badge active-ai";
+                    dom.playerBadge.className = "zone-badge";
+                } else {
+                    dom.playerBadge.className = "zone-badge";
+                    dom.aiBadge.className = "zone-badge";
+                }
+
+                // Tlačidlo Pasovať
+                var showPass = state.turn === "player" && !state.locked && state.trick.length > 0 && state.leader === "player";
+                if (showPass) {
+                    dom.btnPass.classList.remove("hidden");
+                } else {
+                    dom.btnPass.classList.add("hidden");
+                }
+
+                // Talón
+                dom.deckSlot.innerHTML = "";
+                if (state.deck.length > 0) {
+                    var stackCount = Math.min(3, Math.ceil(state.deck.length / 8));
+                    for (var d = 0; d < stackCount; d++) {
+                        var back = buildBackNode();
+                        back.style.position = "absolute";
+                        back.style.transform = "translate(" + (d * 2) + "px, " + (-d * 2) + "px)";
+                        dom.deckSlot.appendChild(back);
+                    }
+                } else {
+                    dom.deckSlot.innerHTML = '<div class="empty-deck">Prázdny<br>talón</div>';
+                }
+
+                // Karty súpera
+                dom.aiHand.innerHTML = "";
+                for (var a = 0; a < state.aiHand.length; a++) {
+                    dom.aiHand.appendChild(buildBackNode());
+                }
+
+                // Štych na stole
+                dom.trickSlot.innerHTML = "";
+                if (state.trick.length === 0) {
+                    dom.trickSlot.innerHTML = '<span class="empty-trick-hint">Vyložené karty<br>aktuálneho štychu</span>';
+                } else {
+                    for (var t = 0; t < state.trick.length; t++) {
+                        var item = state.trick[t];
+                        var tCard = buildCardNode(item.card, false, false, null);
+                        tCard.style.position = "absolute";
+                        var offset = (t - (state.trick.length - 1) / 2) * 18;
+                        tCard.style.transform = "translateX(" + offset + "px) rotate(" + item.angle + "deg)";
+                        tCard.style.zIndex = t + 1;
+                        dom.trickSlot.appendChild(tCard);
+                    }
+                }
+
+                // Karty hráča
+                dom.playerHand.innerHTML = "";
+                var isPlayerActive = state.turn === "player" && !state.locked && !state.gameOver;
+
+                for (var p = 0; p < state.playerHand.length; p++) {
+                    (function (idx) {
+                        var card = state.playerHand[idx];
+                        var playable = isPlayerActive;
+                        var disabled = false;
+
+                        if (isPlayerActive && state.trick.length > 0 && state.leader === "player") {
+                            playable = canBeatTrick(card, state.targetRank);
+                            disabled = !playable;
+                        }
+
+                        var cardNode = buildCardNode(card, playable, disabled, function () {
+                            onPlayerCardClick(idx);
+                        });
+                        dom.playerHand.appendChild(cardNode);
+                    })(p);
+                }
+            }
+
+            function setStatus(mainText, subText) {
+                dom.statusMain.textContent = mainText;
+                dom.statusSub.textContent = subText || "";
+            }
+
+            // Ovládacie prvky
+            document.getElementById("btn-new-game").addEventListener("click", startNewGame);
+            document.getElementById("btn-play-again").addEventListener("click", startNewGame);
+            dom.btnPass.addEventListener("click", onPassClick);
+
+            document.getElementById("btn-rules").addEventListener("click", function () {
+                dom.rulesModal.classList.remove("hidden");
+            });
+            document.getElementById("btn-close-rules").addEventListener("click", function () {
+                dom.rulesModal.classList.add("hidden");
+            });
+            dom.rulesModal.addEventListener("click", function (e) {
+                if (e.target === dom.rulesModal) {
+                    dom.rulesModal.classList.add("hidden");
+                }
+            });
+
+            // Štart hry
+            startNewGame();
+        })();
+    </script>
+</body>
+</html>
